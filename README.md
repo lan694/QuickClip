@@ -36,7 +36,11 @@ Licensed under [MIT](LICENSE). See [CHANGELOG.md](CHANGELOG.md) for version note
 
 Run `build.bat`. The output will be `dist\QuickClip.exe`.
 
-The build script installs the latest compatible PySide6 and PyInstaller versions allowed by `requirements.txt`; builds are therefore not guaranteed to be byte-for-byte identical. Build on Windows and test the resulting EXE before publishing a release. A release should state its source commit, app version, Windows version used for testing, and SHA-256 checksum.
+The build script installs the latest compatible PySide6 Essentials and PyInstaller versions allowed by `requirements.txt`; builds are therefore not guaranteed to be byte-for-byte identical. Build on Windows and test the resulting EXE before publishing a release. A release should state its source commit, app version, Windows version used for testing, and SHA-256 checksum.
+
+## Run checks
+
+After installing `requirements.txt`, run `py -m unittest discover -s tests -v`. The checks use an isolated temporary database and Qt's offscreen platform plugin.
 
 ## Privacy and contributions
 
