@@ -10,11 +10,13 @@ Licensed under [MIT](LICENSE). See [CHANGELOG.md](CHANGELOG.md) for version note
 
 - Always-on-top desktop window
 - Preview new clipboard text in “待添加” and click “添加” to save it
+- Keep the preview hidden until new clipboard text arrives; open **设置** for display and startup preferences
 - Add one text item with Enter
 - Batch import with newline, blank-line, or custom-delimiter splitting and a live preview
 - Copy each item independently to the Windows clipboard
 - Mark copied items and select the next item automatically
 - Edit and delete items
+- Find Edit and Delete in each item's **⋯** menu; find cleanup commands in the bottom **清理** menu
 - Drag-and-drop reorder
 - Search saved snippets
 - Clear completed items or clear all
