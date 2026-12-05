@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QMainWindow,
+    QMenu,
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
@@ -34,7 +35,7 @@ from PySide6.QtWidgets import (
 )
 
 APP_NAME = "QuickClip"
-APP_VERSION = "0.3.0"
+APP_VERSION = "0.3.1"
 
 
 def data_directory() -> Path:
@@ -270,7 +271,7 @@ class ClipRow(QWidget):
         self.setObjectName("clipRow")
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(12, 9, 10, 9)
+        layout.setContentsMargins(10, 7, 10, 7)
         layout.setSpacing(9)
 
         number = QLabel(f"{index:02d}")
@@ -289,7 +290,7 @@ class ClipRow(QWidget):
         text.setObjectName("clipText")
         text.setWordWrap(True)
         text.setToolTip(content)
-        text.setMaximumHeight(42)
+        text.setMaximumHeight(36)
         text_column.addWidget(text)
 
         state = QLabel("已复制" if clip["done"] else "待复制")
@@ -297,23 +298,25 @@ class ClipRow(QWidget):
         text_column.addWidget(state)
         layout.addLayout(text_column, 1)
 
-        actions = QVBoxLayout()
-        actions.setSpacing(5)
+        actions = QHBoxLayout()
+        actions.setSpacing(3)
         copy_button = QPushButton("复制")
         copy_button.setObjectName("copyButton")
         copy_button.clicked.connect(lambda: copy_callback(self.clip_id))
-        edit_button = QPushButton("编辑")
-        edit_button.setObjectName("quietButton")
-        edit_button.clicked.connect(lambda: edit_callback(self.clip_id))
-        delete_button = QPushButton("删除")
-        delete_button.setObjectName("quietButton")
-        delete_button.clicked.connect(lambda: delete_callback(self.clip_id))
-        for button in (copy_button, edit_button, delete_button):
-            button.setFixedSize(54, 26)
-            actions.addWidget(button)
+        copy_button.setFixedSize(54, 30)
+        more_button = QPushButton("⋯")
+        more_button.setObjectName("quietButton")
+        more_button.setAccessibleName("更多操作")
+        more_button.setFixedSize(30, 30)
+        menu = QMenu(more_button)
+        menu.addAction("编辑", lambda: edit_callback(self.clip_id))
+        menu.addAction("删除", lambda: delete_callback(self.clip_id))
+        more_button.setMenu(menu)
+        actions.addWidget(copy_button)
+        actions.addWidget(more_button)
         layout.addLayout(actions)
 
-        self.setMinimumHeight(104)
+        self.setMinimumHeight(66)
         self.setToolTip(content)
 
 
@@ -341,9 +344,9 @@ class QuickClipWindow(QMainWindow):
         self.store = ClipStore()
         self.settings = QSettings(str(data_directory() / "settings.ini"), QSettings.Format.IniFormat)
         self.setWindowTitle(f"{APP_NAME} · {APP_VERSION}")
-        self.setMinimumSize(420, 520)
+        self.setMinimumSize(420, 460)
         self.resize(max(420, min(1000, self.settings.value("window/width", 455, type=int))),
-                    max(520, min(1200, self.settings.value("window/height", 720, type=int))))
+                    max(460, min(1200, self.settings.value("window/height", 620, type=int))))
         self.setWindowOpacity(max(0.5, min(1.0, self.settings.value("window/opacity", 100, type=int) / 100)))
         self.setWindowFlags(
             self.windowFlags() | Qt.WindowType.WindowStaysOnTopHint
@@ -354,27 +357,24 @@ class QuickClipWindow(QMainWindow):
         self.setCentralWidget(central)
         root = QVBoxLayout(central)
         root.setContentsMargins(18, 16, 18, 14)
-        root.setSpacing(12)
+        root.setSpacing(10)
 
         # Header
         header = QHBoxLayout()
-        title_column = QVBoxLayout()
-        title_column.setSpacing(2)
         title = QLabel("QuickClip")
         title.setObjectName("appTitle")
-        subtitle = QLabel("收集好，再逐条粘贴")
-        subtitle.setObjectName("mutedLabel")
-        title_column.addWidget(title)
-        title_column.addWidget(subtitle)
-        header.addLayout(title_column)
+        header.addWidget(title)
         header.addStretch(1)
-        self.topmost_label = QLabel("● 置顶")
-        self.topmost_label.setObjectName("topmostLabel")
-        header.addWidget(self.topmost_label, alignment=Qt.AlignmentFlag.AlignVCenter)
+        settings_button = QPushButton("设置")
+        settings_button.setObjectName("quietButton")
+        settings_button.setCheckable(True)
+        header.addWidget(settings_button)
         root.addLayout(header)
 
-        # Compact controls keep appearance and startup preferences visible.
-        settings_row = QHBoxLayout()
+        # Keep infrequent display preferences out of the daily workflow.
+        self.settings_panel = QWidget()
+        settings_row = QHBoxLayout(self.settings_panel)
+        settings_row.setContentsMargins(0, 0, 0, 0)
         width_label = QLabel("宽度")
         width_label.setObjectName("mutedLabel")
         self.width_control = QSpinBox()
@@ -400,9 +400,15 @@ class QuickClipWindow(QMainWindow):
             settings_row.addWidget(widget)
         settings_row.addStretch(1)
         settings_row.addWidget(self.startup_control)
-        root.addLayout(settings_row)
+        root.addWidget(self.settings_panel)
+        self.settings_panel.hide()
+        settings_button.toggled.connect(self.settings_panel.setVisible)
 
         # Clipboard text is only staged here; saving requires a button click.
+        self.preview_panel = QWidget()
+        preview_layout = QVBoxLayout(self.preview_panel)
+        preview_layout.setContentsMargins(0, 0, 0, 0)
+        preview_layout.setSpacing(6)
         preview_header = QHBoxLayout()
         preview_title = QLabel("待添加")
         preview_title.setObjectName("sectionTitle")
@@ -411,7 +417,7 @@ class QuickClipWindow(QMainWindow):
         preview_header.addWidget(preview_title)
         preview_header.addStretch(1)
         preview_header.addWidget(self.preview_state)
-        root.addLayout(preview_header)
+        preview_layout.addLayout(preview_header)
 
         preview_row = QHBoxLayout()
         self.clipboard_preview = QPlainTextEdit()
@@ -425,14 +431,16 @@ class QuickClipWindow(QMainWindow):
         self.preview_add_button.clicked.connect(self.add_preview)
         preview_row.addWidget(self.clipboard_preview, 1)
         preview_row.addWidget(self.preview_add_button)
-        root.addLayout(preview_row)
+        preview_layout.addLayout(preview_row)
+        root.addWidget(self.preview_panel)
+        self.preview_panel.hide()
         self._pending_clipboard_text = None
         QApplication.clipboard().dataChanged.connect(self.clipboard_changed)
 
         # Single-item input
         add_row = QHBoxLayout()
         self.input = QLineEdit()
-        self.input.setPlaceholderText("粘贴一条内容，按 Enter 添加…")
+        self.input.setPlaceholderText("输入或粘贴内容，按 Enter 添加…")
         self.input.returnPressed.connect(self.add_one)
         add_button = QPushButton("添加")
         add_button.setObjectName("primaryButton")
@@ -465,21 +473,21 @@ class QuickClipWindow(QMainWindow):
 
         self.list_widget = ReorderList()
         self.list_widget.setObjectName("clipList")
+        self.list_widget.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.list_widget.order_changed.connect(self.save_order)
         root.addWidget(self.list_widget, 1)
 
         footer = QHBoxLayout()
         self.status_label = QLabel("就绪")
         self.status_label.setObjectName("mutedLabel")
-        clear_done = QPushButton("清除已复制")
-        clear_done.setObjectName("quietButton")
-        clear_done.clicked.connect(self.clear_completed)
-        clear_all = QPushButton("清空全部")
-        clear_all.setObjectName("dangerButton")
-        clear_all.clicked.connect(self.clear_all)
+        clear_menu = QMenu(self)
+        clear_menu.addAction("清除已复制", self.clear_completed)
+        clear_menu.addAction("清空全部", self.clear_all)
+        clear_button = QPushButton("清理")
+        clear_button.setObjectName("quietButton")
+        clear_button.setMenu(clear_menu)
         footer.addWidget(self.status_label, 1)
-        footer.addWidget(clear_done)
-        footer.addWidget(clear_all)
+        footer.addWidget(clear_button)
         root.addLayout(footer)
 
         self._install_local_shortcuts()
@@ -582,7 +590,7 @@ class QuickClipWindow(QMainWindow):
         if not visible:
             self.status_label.setText("没有匹配内容" if query else "列表为空，先添加一条内容")
         else:
-            self.status_label.setText("拖动条目左侧区域可调整顺序")
+            self.status_label.setText("拖动可排序")
 
     def clipboard_changed(self) -> None:
         clipboard = QApplication.clipboard()
@@ -597,6 +605,7 @@ class QuickClipWindow(QMainWindow):
         self.clipboard_preview.setPlainText(text)
         self.preview_state.setText("待添加")
         self.preview_add_button.setEnabled(True)
+        self.preview_panel.show()
 
     def add_preview(self) -> None:
         content = self._pending_clipboard_text
@@ -606,6 +615,7 @@ class QuickClipWindow(QMainWindow):
         self._pending_clipboard_text = None
         self.preview_add_button.setEnabled(False)
         self.preview_state.setText("已添加")
+        self.preview_panel.hide()
         latest = self.store.all()[-1]
         self.refresh_list(select_id=int(latest["id"]))
 
@@ -791,6 +801,9 @@ class WindowsGlobalHotkeys(QAbstractNativeEventFilter):
 
 STYLESHEET = """
 QMainWindow, QDialog { background: #101825; }
+QMenu { background: #1a2230; color: #e8edf5; border: 1px solid #344154; padding: 5px; }
+QMenu::item { padding: 7px 18px; }
+QMenu::item:selected { background: #2b394c; }
 QWidget#central { background: #101825; color: #e8edf5; }
 QLabel { color: #e8edf5; }
 QLabel#appTitle { font-size: 23px; font-weight: 700; color: #f4f7fb; }
