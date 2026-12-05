@@ -11,7 +11,7 @@ os.environ["LOCALAPPDATA"] = _test_data.name
 
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from quickclip import BatchImportDialog, ClipStore  # noqa: E402
+from quickclip import BatchImportDialog, ClipStore, QuickClipWindow  # noqa: E402
 
 
 class QuickClipTests(unittest.TestCase):
@@ -47,6 +47,23 @@ class QuickClipTests(unittest.TestCase):
         dialog.editor.setPlainText("one###two###three")
         self.assertEqual(dialog.split_contents(), ["one", "two", "three"])
         dialog.close()
+
+    def test_clipboard_preview_appears_only_for_pending_text(self):
+        window = QuickClipWindow()
+        window.show()
+        self.app.processEvents()
+        self.assertFalse(window.settings_panel.isVisible())
+        self.assertFalse(window.preview_panel.isVisible())
+
+        QApplication.clipboard().setText("sample copied text")
+        self.app.processEvents()
+        self.assertTrue(window.preview_panel.isVisible())
+        self.assertEqual(window.clipboard_preview.toPlainText(), "sample copied text")
+        window.add_preview()
+        self.assertFalse(window.preview_panel.isVisible())
+        self.assertEqual(window.store.all()[-1]["content"], "sample copied text")
+        window.store.close()
+        window.close()
 
 
 if __name__ == "__main__":
