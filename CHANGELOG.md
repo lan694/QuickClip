@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1 — simpler main window
+
+- Keep settings collapsed until requested and show the clipboard preview only when new text is pending.
+- Use compact list rows with Copy as the primary action; move Edit and Delete into each row's menu.
+- Move cleanup actions into one menu and reduce the default window height.
+- Add a check for clipboard preview visibility and saving behavior.
+
 ## 0.3.0 — initial public source preparation
 
 - Floating Windows text clipboard with local SQLite storage.
